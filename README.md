@@ -468,7 +468,8 @@ touches the empty file `.codescan/last_index_datetime`. Its filesystem mtime is
 the canonical last-success timestamp used by watcher lifecycle tooling. Failed
 or interrupted indexing leaves the previous timestamp unchanged.
 
-Search defaults to all supported code languages; explicit filters or a configured primary language can narrow that scope.
+Search defaults to all supported code languages and Dirtree annotations;
+explicit filters or a configured primary language can narrow that scope.
 Multi-word queries use OR semantics by default in lexical/hybrid search: results matching any term surface, with BM25 ranking results matching all terms higher.
 `--include-docs` adds markdown/README; `--docs`/`--only-docs` restricts results to markdown/README only.
 `--comments`/`--only-comments` restricts results to doc comments.
@@ -493,6 +494,25 @@ display it. JSON, HTTP, and MCP search output expose the same `confidence`,
 Single-identifier lookups include camelCase/snake_case alternatives in name,
 signature, and frontmatter-description evidence. Comment, body, path, and
 frontmatter-tag evidence retain literal-query matching.
+
+### Dirtree path descriptions
+
+Codescan indexes the `annotate=[...]` blocks in files named exactly
+`.dirtree-state`, including nested state files. Normal discovery and ignore
+rules apply. Plain searches can find these annotations alongside code without
+including other documentation. Use `--lang dirtree` to search only annotations
+or `--type code` to exclude them.
+
+An annotation result's `name` is the described repository-relative path,
+resolved from the directory containing the state file. Its `file_path` and
+line range identify the annotation itself, and its `signature` shows the path
+and description. The target is a navigation hint, not a verified file or a code
+declaration. Annotations from different state files are indexed separately;
+within one file the last entry for a path wins, and an empty description clears
+it. Absolute paths, parent traversals, and unfinished blocks are skipped.
+
+Run `codescan update` to add this metadata to an existing index. No full
+reindex is needed.
 
 ### Markdown frontmatter
 

@@ -89,8 +89,8 @@ pub fn buildSearchFilters(
 		filters.kinds.items.len > 0;
 
 	if (!has_explicit and !options.docs_only) {
-		// Default search restricts to code languages so plain queries return code
-		// rather than prose. It must NOT narrow further to a single language:
+		// Default search includes code and explicitly opted-in navigation
+		// metadata, not general prose. Do not narrow to a single language:
 		// pinning the most-populous language silently hid every other language in
 		// polyglot repositories, which returned zero results for well-formed
 		// queries. Only an explicitly configured primary_lang narrows the default.
@@ -103,14 +103,12 @@ pub fn buildSearchFilters(
 				allocator.free(normalized);
 			}
 		} else {
-			const code_langs = try registry.languagesForKinds(allocator, &[_]kind.Kind{.code});
-			defer {
-				for (code_langs) |item| allocator.free(item);
-				allocator.free(code_langs);
-			}
-			for (code_langs) |item| {
-				if (!containsString(filters.langs.items, item)) {
-					try filters.langs.append(allocator, try allocator.dupe(u8, item));
+			for (registry.extractors) |extractor| {
+				if (extractor.kind != .code and !extractor.search_by_default) continue;
+				if (!containsString(filters.langs.items, extractor.language)) {
+					const name = try allocator.dupe(u8, extractor.language);
+					errdefer allocator.free(name);
+					try filters.langs.append(allocator, name);
 				}
 			}
 			filters.langs_are_default = true;
@@ -367,7 +365,7 @@ fn openPolyglotTestDb(allocator: std.mem.Allocator) !storage.Db {
 	return db;
 }
 
-test "default search filters admit every code language, not just the most populous" {
+test "default search admits every code language and navigation metadata, not general prose" {
 	// Regression: a plain query used to be pinned to `primaryLanguage(db)`, so a
 	// polyglot repo silently returned zero results whenever the caller wanted any
 	// language other than the one with the most files. Classify the whole language
@@ -382,6 +380,7 @@ test "default search filters admit every code language, not just the most populo
 	try std.testing.expect(containsString(filters.langs.items, "bash"));
 	try std.testing.expect(containsString(filters.langs.items, "zig"));
 	try std.testing.expect(containsString(filters.langs.items, "c"));
+	try std.testing.expect(containsString(filters.langs.items, "dirtree"));
 	try std.testing.expect(!containsString(filters.langs.items, "markdown"));
 }
 

@@ -63,6 +63,7 @@ fi
 	run_case 'MCP offline session' ./tests/cli/test-mcp-offline
 	run_case 'CLI' ./tests/cli/test-cli
 	run_case 'interactive search result limits' bash ./tests/cli/test-search-all
+	run_case 'Dirtree annotation lifecycle' bash ./tests/cli/test-dirtree
 	run_case 'watcher schema preservation' ./tests/cli/test-watcher-schema-preservation
 	run_case 'HTTP' ./tests/http/test-http
 	run_case 'integration' ./tests/integration/test-integration

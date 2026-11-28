@@ -1,0 +1,87 @@
+#!/usr/bin/env bash
+set -u
+source "$(dirname "${BASH_SOURCE[0]}")/../lib/capture.bash"
+binary="${CODESCAN_TEST_BIN:?prepare test binaries through ./test}"
+out= err= rc=
+fail() { printf 'Dirtree indexing: %s\n' "$1" >&2; exit 1; }
+fixture="$(mktemp -d "${TEST_WORKSPACE:?use isolated test workspace}/dirtree.XXXXXXXX")" || fail 'create fixture'
+cd "$fixture" || fail 'enter fixture'
+git init -q || fail 'initialize repository'
+mkdir -p src ignored .codescan || fail 'create directories'
+printf 'search_mode=lexical\n' > .codescan/config.ini || fail 'select the offline search mode'
+printf 'ignored/\n' > .gitignore || fail 'write ignore policy'
+printf 'pub fn load() void {}\n' > 'src/cache layer.zig' || fail 'write source'
+printf 'ver=1.2\nclose=[\n\tunused = closecanary\n]\nannotate=[\n\twrong.dirtree-state = rootcanary\n\t. = directorycanary\n]\n' > .dirtree-state ||
+	fail 'write root state'
+printf '%s\r\n' 'ver=1.2' 'annotate = [' '	# commentcanary' \
+	'	cache layer.zig = oldcanary' '	cache layer.zig = diskcanary = journal recovery' \
+	'	empty.zig = tombstonecanary' '	empty.zig = ' '	../outside.zig = escapecanary' \
+	'	/absolute.zig = escapecanary' '	C:\absolute.zig = escapecanary' ']' \
+	'annotate=[' '	unfinished.zig = unfinishedcanary' > src/.dirtree-state || fail 'write nested state'
+printf 'ver=1.2\nannotate=[\n\thidden.zig = ignoredcanary\n]\n' > ignored/.dirtree-state || fail 'write ignored state'
+printf 'ver=1.2\nannotate=[\n\timposter.zig = suffixcanary\n]\n' > fish.dirtree-state || fail 'write similarly named file'
+
+capture "$binary" index --lexical-only --no-progress
+[ "$rc" -eq 0 ] || fail "initial index failed: $err"
+
+search() {
+	capture "$binary" search "$@" --mode lexical --json
+	[ "$rc" -eq 0 ] || fail "search failed: $err"
+}
+search diskcanary
+printf '%s\n' "$out" | jq -e '
+	.results | length == 1 and (.[0] |
+	.name == "src/cache layer.zig" and .language == "dirtree" and .symbol_kind == "annotation" and
+	.file_path == "src/.dirtree-state" and .start_line == 5 and .end_line == 5 and
+	(.start_hash | type == "string" and length > 0) and
+	.lexical_sources.signature and (.lexical_sources.body | not) and
+	(.signature | contains("diskcanary = journal recovery")))
+' >/dev/null || fail "default search did not find the annotation with its target and real source range: $out"
+hash="$(printf '%s\n' "$out" | jq -er '.results[0].start_hash')" || fail 'read annotation hash'
+capture "$binary" read-file src/.dirtree-state --json
+[ "$rc" -eq 0 ] || fail "could not read annotation source: $err"
+printf '%s\n' "$out" | jq -e --arg ref "5:$hash|" '
+	.content | split("\n") | any(startswith($ref) and contains("diskcanary = journal recovery"))
+' >/dev/null || fail 'reported hashline did not identify the matching entry'
+search rootcanary
+printf '%s\n' "$out" | jq -e '.results | map([.file_path,.name]) == [[".dirtree-state","wrong.dirtree-state"]]' >/dev/null ||
+	fail "root annotation did not retain its provenance: $out"
+search directorycanary
+printf '%s\n' "$out" | jq -e '.results | map(.name) == ["."]' >/dev/null || fail 'root directory annotation lost its target'
+search diskcanary --lang dirtree --type doc
+printf '%s\n' "$out" | jq -e '.results | length == 1' >/dev/null || fail 'explicit metadata scope dropped the annotation'
+search diskcanary --type code
+printf '%s\n' "$out" | jq -e '.results == []' >/dev/null || fail 'explicit code-only scope admitted the annotation'
+
+for q in closecanary commentcanary oldcanary tombstonecanary escapecanary unfinishedcanary ignoredcanary suffixcanary; do
+	search "$q"
+	printf '%s\n' "$out" | jq -e '.results == []' >/dev/null || fail "unexpected result for $q: $out"
+done
+
+requests="$(printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"initialize"}' \
+	'{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"search","arguments":{"query":"diskcanary","top":5}}}')" ||
+	fail 'encode MCP requests'
+capture timeout 15 "$binary" mcp-serve <<< "$requests"
+[ "$rc" -eq 0 ] || fail "MCP request failed: $err"
+printf '%s\n' "$out" | jq -e -s '
+	map(.id) == [1,2] and
+	(.[1].result.content[0].text | fromjson | .results | map([.file_path,.name]) == [["src/.dirtree-state","src/cache layer.zig"]])
+' >/dev/null || fail "MCP default search did not return the annotation: $out"
+
+printf 'ver=1.2\nannotate=[\n\tcache layer.zig = newdiskcanary replaces the previous description\n]\n' > src/.dirtree-state ||
+	fail 'edit metadata'
+capture "$binary" update --lexical-only --no-progress
+[ "$rc" -eq 0 ] || fail "incremental update failed: $err"
+search diskcanary
+printf '%s\n' "$out" | jq -e '.results == []' >/dev/null || fail 'old description survived update'
+search newdiskcanary
+printf '%s\n' "$out" | jq -e '.results | map([.name,.start_line]) == [["src/cache layer.zig",3]]' >/dev/null ||
+	fail "incremental update missed the new description: $out"
+mv src/.dirtree-state src/retired-metadata || fail 'retire the test annotation file'
+capture "$binary" update --lexical-only --no-progress
+[ "$rc" -eq 0 ] || fail "incremental removal failed: $err"
+search newdiskcanary
+printf '%s\n' "$out" | jq -e '.results == []' >/dev/null || fail 'deleted annotation survived update'
+search load --lang zig
+printf '%s\n' "$out" | jq -e '.results | map(.file_path) == ["src/cache layer.zig"]' >/dev/null ||
+	fail 'removing the state also removed the source symbol'

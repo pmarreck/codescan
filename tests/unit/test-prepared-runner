@@ -67,21 +67,21 @@ trap 'rm -rf -- "$fixture"' EXIT
 fail() { printf 'FAIL prepared runner: %s\n' "$1" >&2; exit 1; }
 
 check_suite_calls() {
-	local actual expected='1 1 1 1 1 1 1'
-	case "$2" in copy-failure|profiled-copy-failure) expected='1 0 0 0 0 0 0' ;; esac
+	local actual expected='1 1 1 1 1 1 1 1'
+	case "$2" in copy-failure|profiled-copy-failure) expected='1 0 0 0 0 0 0 0' ;; esac
 	actual="$(awk '
 		{ counts[$0]++ }
 		END { print counts["test-unit"]+0, counts["test-cli"]+0,
 			counts["test-integration"]+0, counts["test-test-latency"]+0,
 			counts["test-prepared-runner"]+0, counts["test-ci-architecture"]+0,
-			counts["test-search-all"]+0 }
+			counts["test-search-all"]+0, counts["test-dirtree"]+0 }
 	' "$1")" || return 1
 	[ "$actual" = "$expected" ]
 }
 
 # Multiplicity controls derive failures by removing or duplicating each member
 # of a known-good set, not by copying the counter implementation.
-suite_names=(test-unit test-cli test-integration test-test-latency test-prepared-runner test-ci-architecture test-search-all)
+suite_names=(test-unit test-cli test-integration test-test-latency test-prepared-runner test-ci-architecture test-search-all test-dirtree)
 call_fixture="$fixture/call-counts"
 printf '%s\n' "${suite_names[@]}" > "$call_fixture"
 check_suite_calls "$call_fixture" normal || fail 'complete adapter set rejected'
@@ -191,7 +191,7 @@ for scenario in reuse-architecture profiled-architecture-failure reuse-slot pass
 					'unit process hang guard' 'tracked source fixture' 'prepared runner orchestration' 'test phase recording' \
 					'five-target build contract' 'Nix-required build adapter' 'CI runner contract' 'CI architecture/publication' \
 					'no committed embedding keys' 'portable MCP configuration' 'single index entrypoint' \
-					'sequential project reindex runner' 'CLI about' 'MCP offline session' CLI 'interactive search result limits' 'watcher schema preservation' HTTP integration | LC_ALL=C sort)"
+					'sequential project reindex runner' 'CLI about' 'MCP offline session' CLI 'interactive search result limits' 'Dirtree annotation lifecycle' 'watcher schema preservation' HTTP integration | LC_ALL=C sort)"
 			fi
 			[ "$(LC_ALL=C sort "$HARNESS_SPANS")" = "$expected_spans" ] || fail "$scenario omitted, duplicated, or invented prepared-suite phases"
 			;;

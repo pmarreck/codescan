@@ -10,6 +10,7 @@ const embedding_http = @import("embedding_http.zig");
 const config = @import("config.zig");
 const hashline = @import("hashline.zig");
 const last_index = @import("last_index.zig");
+const extractSymbolBody = @import("symbol_body.zig").extract;
 const search_module = @import("search.zig");
 
 const RecordingExtractor = struct {
@@ -1111,58 +1112,6 @@ fn hasExtensionIgnoreCase(path: []const u8, ext: []const u8) bool {
 }
 
 /// Split source into lines and compute chain hashes.
-const max_body_bytes: usize = 16 * 1024; // 16 KB cap per symbol body
-
-/// Avoids copying normalized Markdown frontmatter back into its FTS body field;
-/// metadata symbols already carry the weighted description and tag evidence.
-fn extractSymbolBody(
-	allocator: std.mem.Allocator,
-	source: []const u8,
-	symbol: model.Symbol,
-) !?[]const u8 {
-	if (symbol.symbol_kind) |symbol_kind| {
-		if (std.mem.eql(u8, symbol_kind, "frontmatter")) return null;
-	}
-	return extractSourceBody(allocator, source, symbol.start_line, symbol.end_line);
-}
-
-/// Extract the source body for a symbol from source text, given its 1-based line range.
-/// Returns an owned slice truncated to max_body_bytes, or null if the range is invalid.
-fn extractSourceBody(allocator: std.mem.Allocator, source: []const u8, start_line: usize, end_line: usize) !?[]const u8 {
-	if (start_line == 0 or end_line == 0 or start_line > end_line) return null;
-
-	// Walk source to find byte offsets for the line range
-	var line: usize = 1;
-	var body_start: ?usize = null;
-	if (start_line == 1) body_start = 0;
-
-	for (source, 0..) |ch, i| {
-		if (ch == '\n') {
-			if (line == end_line) {
-				// End of the last line we want (include the newline)
-				const bs = body_start orelse return null;
-				const raw = source[bs .. i + 1];
-				const len = @min(raw.len, max_body_bytes);
-				return try allocator.dupe(u8, raw[0..len]);
-			}
-			line += 1;
-			if (line == start_line) {
-				body_start = i + 1;
-			}
-		}
-	}
-
-	// Handle last line (no trailing newline)
-	if (line >= start_line and line <= end_line) {
-		const bs = body_start orelse return null;
-		const raw = source[bs..];
-		const len = @min(raw.len, max_body_bytes);
-		return try allocator.dupe(u8, raw[0..len]);
-	}
-
-	return null;
-}
-
 fn computeFileHashes(allocator: std.mem.Allocator, source: []const u8) ![]hashline.Hash {
 	// Split source into lines
 	var lines = @as(std.ArrayListUnmanaged([]const u8), .empty);
