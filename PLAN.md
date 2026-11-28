@@ -11,7 +11,6 @@ Completed work is recorded in docs/PLAN_LOG.md. Earlier planning history remains
 
 ## Watcher reliability
 
-- [x] Make doctor compare stored embedding identity with effective settings without mutating the index; independently reproduce a preexisting legacy-vector mismatch instead of reporting healthy settings alone. (done 2026-11-25 16:20 EST; commit 40d2cffd; context: docs/plan_context/inference_availability.md)
 - [x] Reload file settings for each MCP tool call and preserve actionable schema errors in valid protocol responses; fresh real sessions and native suites pass. (done 2026-11-25 17:18 EST; implementation a55755ee; qualified f9ef76d4; context: docs/plan_context/inference_availability.md)
 - [x] Coordinate the reporting agent's one-time old-MCP reconnect; its exact conversation resumed and independently verified positive MCP vector scores, watcher authority and zero pending paths. (done 2026-11-25 17:35 EST; implementation a55755ee; context: docs/plan_context/inference_availability.md)
 - [x] Resolve the exceptional legacy-vector mismatch. Answer: The owner approved replacing and discarding the regeneratable original; the rebuilt index has 10 files, 99 symbols, compatible Jina/1536 metadata and passing doctor checks. (done 2026-11-25 17:27 EST; implementation 40d2cffd; context: docs/plan_context/inference_availability.md)
@@ -37,7 +36,7 @@ Completed work is recorded in docs/PLAN_LOG.md. Earlier planning history remains
 
 ## Architecture and features
 
-- [ ] Index eligible Dirtree path annotations as default navigation hits with source-line provenance and incremental refresh/removal. (context: README.md)
+- [x] Index eligible Dirtree path annotations as default navigation hits with source-line provenance and incremental refresh/removal; the isolated CLI and MCP lifecycle and a real state-file copy verified the behavior. (done 2026-11-28 17:39 EST; commit 9e1cfc0e; context: README.md)
 - [x] Add CLI search --all for terminal stdin/stdout only, retaining query filters and relevance thresholds while removing count/body caps; 27-result, regex, browse, 4105-vector and bounded-MCP regressions pass in the complete suite. (done 2026-11-25 17:42 EST; commit 343f4276)
 - [ ] Bring project builds and publication into conformance with the `cross-platform-project-build-arch` convention; preserve existing products and coordinate PATH cutover separately. (context: docs/plan_context/build_conformance.md)
 	- [ ] Publish verified commands in `bin/<PF>/` without runtime selector wrappers; preserve previous selections on failure, serialize publishers, retain runtime resources, support native Windows entrypoints, and coordinate PATH changes separately.

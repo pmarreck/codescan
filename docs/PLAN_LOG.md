@@ -259,3 +259,7 @@ Publication checks use GitHub Actions and exact-commit Mechatron Prime CI.
 - [x] [Watcher reliability] Audit active GitHub workflows against exact-commit Mechatron coverage read-only. Answer: Both services pass 76fb7436, but the Mechatron manifest does not replace native ARM64 Linux, Mac, Windows, or release-publication coverage; preserve the workflows. (done 2026-11-25 14:56 EST; context: docs/plan_context/build_conformance.md)
 - [x] [Watcher reliability] Make provider settings inherit from global configuration and environment with explicit project overrides; new project configs no longer copy provider identity, and backed-up fleet cleanup remains separate. (done 2026-11-25 15:57 EST; commit ef0d7956; context: docs/plan_context/inference_availability.md)
 - [x] [Watcher reliability] Configure the development host's global provider to its local Ollama Jina model, remove matching per-project duplicates with private backups, and return the temporarily repaired project to compatible local vectors without requiring the remote host. (done 2026-11-25 16:09 EST; deployed 20a0a32c; context: docs/plan_context/inference_availability.md)
+
+## Retired 2026-11-28
+
+- [x] [Watcher reliability] Make doctor compare stored embedding identity with effective settings without mutating the index; independently reproduce a preexisting legacy-vector mismatch instead of reporting healthy settings alone. (done 2026-11-25 16:20 EST; commit 40d2cffd; context: docs/plan_context/inference_availability.md)
