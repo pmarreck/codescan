@@ -18,6 +18,8 @@ Showing 1 of 5 results (use --top 5 to see all)
 ```
 <!-- /demo:example -->
 
+[Try the interactive search example](https://pmarreck.github.io/codescan/README.html)
+
 The [sample shop](https://github.com/pmarreck/codescan/tree/yolo/docs/demo/example) has seven Python functions. Keyword search for the same question finds `delivery_days`, which tells you when the package arrives, not what it costs.
 
 ## Quick start

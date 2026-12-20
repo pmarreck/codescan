@@ -263,3 +263,7 @@ Publication checks use GitHub Actions and exact-commit Mechatron Prime CI.
 ## Retired 2026-11-28
 
 - [x] [Watcher reliability] Make doctor compare stored embedding identity with effective settings without mutating the index; independently reproduce a preexisting legacy-vector mismatch instead of reporting healthy settings alone. (done 2026-11-25 16:20 EST; commit 40d2cffd; context: docs/plan_context/inference_availability.md)
+
+## Retired 2026-12-20
+
+- [x] [Watcher reliability] Correct C type-reference extraction in indexing and symbol listing while preserving definitions, typedefs and forward declarations; the rebuilt reporting index has zero orphan vectors. (done: 2026-11-25T16:30:00-05:00, commit: 8792845e, context: docs/plan_context/inference_availability.md, id: 01a2149d8fc0700080030507d7946e8c)
