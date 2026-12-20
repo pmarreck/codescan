@@ -18,7 +18,7 @@ Showing 1 of 5 results (use --top 5 to see all)
 ```
 <!-- /demo:example -->
 
-[Try the interactive search example](https://pmarreck.github.io/codescan/README.html)
+[Try the interactive search example](https://pmarreck.github.io/codescan/README.html). Type a query such as `refundTotal` to run Codescan’s field scorer in your browser. The page also shows recorded CLI results so you can compare keyword and semantic search without running a model.
 
 The [sample shop](https://github.com/pmarreck/codescan/tree/yolo/docs/demo/example) has seven Python functions. Keyword search for the same question finds `delivery_days`, which tells you when the package arrives, not what it costs.
 

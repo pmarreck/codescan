@@ -2,7 +2,7 @@ name: Publish interactive README
 on:
   push:
     branches: [yolo]
-    paths: [README.md, 'docs/demo/**', flake.nix, flake.lock, scripts/ci-setup-nix, .github/workflows/pages.yml]
+    paths: [README.md, 'docs/demo/**', 'src/**', flake.nix, flake.lock, scripts/ci-setup-nix, .github/workflows/pages.yml]
   workflow_dispatch:
 
 permissions:

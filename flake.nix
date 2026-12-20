@@ -512,6 +512,17 @@
 			in {
 				packages.default = self.packages.${system}."release-${nativePF}";
 				packages.pages = pkgs.runCommand "codescan-pages" {
+					workbench = import ./docs/demo/default.nix { inherit pkgs; };
+					elmChecks = import ./docs/demo/checks.nix { inherit pkgs; };
+					matcher = pkgs.runCommand "codescan-fields.wasm" {
+						nativeBuildInputs = [ pkgs.zig_0_16 ];
+					} ''
+						export ZIG_GLOBAL_CACHE_DIR="$TMPDIR/zig"
+						ln -s ${./src} src
+						cp ${./docs/demo/matcher.zig} matcher.zig
+						zig build-exe matcher.zig -target wasm32-freestanding -O ReleaseSmall \
+							-fno-entry -rdynamic -fstrip --max-memory=2097152 -femit-bin="$out"
+					'';
 					nativeBuildInputs = [ pkgs.nodejs pkgs.librsvg ];
 					FONTCONFIG_FILE = pkgs.makeFontsConf { fontDirectories = [ pkgs.dejavu_fonts ]; };
 					source = pkgs.lib.fileset.toSource {
@@ -522,7 +533,7 @@
 					mkdir -p "$out"
 					cd "$source/docs/demo"
 					export XDG_CACHE_HOME="$TMPDIR/.cache"
-					node generate.mjs "$out"
+					node generate.mjs "$out" "$workbench/elm.min.js" "$matcher"
 					node check.mjs "$out"
 					rsvg-convert -w 32 mark.svg > "$out/icon.png"
 					rsvg-convert -w 180 mark.svg > "$out/touch.png"

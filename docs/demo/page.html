@@ -33,9 +33,10 @@
 <main>
 	<h1>Search by <em>behavior.</em></h1>
 	<p class="lead">@@LEAD@@</p>
+	<div id="workbench">
 	<div class="workbench">
 		<section class="questions" aria-label="Recorded questions">
-			<div class="bar"><span class="kicker">Sample shop</span><button type="button" id="reset" hidden>Reset ↺</button></div>
+			<div class="bar"><span class="kicker">Sample shop</span></div>
 			<h2>What are you looking for?</h2>
 			<p>Pick a question. Switch between semantic and keyword search to see what changes.</p>
 			<nav aria-label="Choose a question">@@QUESTIONS@@</nav>
@@ -47,6 +48,8 @@
 			@@RESULTS@@
 		</section>
 	</div>
+	</div>
+	<div class="reference">
 	<section id="explain">
 		<h2>Cost or time?</h2>
 		<p>Keyword search finds <code>delivery_days</code>. Semantic search ranks <code>postage_cents</code> first, even though its name doesn’t contain “delivery.” The code shows that shipping costs $5.95 below $50 and nothing at or above it.</p>
@@ -61,8 +64,12 @@
 		<pre>@@START@@</pre>
 		<p><code>init</code> starts a watcher after indexing. Check it with <code>codescan status</code>. Prefer a binary? <a href="@@REPO@@#pre-built-binaries-no-nix-required">Download from CI</a>.</p>
 	</section>
+</div>
 </main>
 <footer><a href="@@REPO@@/blob/yolo/docs/reference.md">Command reference ↗</a><a href="@@REPO@@/blob/yolo/LICENSE">MIT license</a></footer>
+<script type="application/json" id="samples">@@DATA@@</script>
+<script type="application/wasm" id="matcher">@@WASM@@</script>
+<script>@@ELM@@</script>
 <script>@@CONTROL@@</script>
 </body>
 </html>

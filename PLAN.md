@@ -55,3 +55,4 @@ Completed work is recorded in docs/PLAN_LOG.md. Earlier planning history remains
 ## Reader experience
 
 - [x] Publish and verify the offline search example on Pages, then link it from the README. Chromium checked desktop, narrow layouts, reset, history, keyboard and the script-free fallback. (impact: 5, exposure: 10, upfront: 4, carrying: 2, id: 01a293cc07f87427bf4ec544522a3391, commit: bc941ad8, done: 2026-12-20T10:01:50.943157584-05:00)
+- [ ] Convert both interactive README URLs to Elm with live field scoring, preserved recorded searches, script-free sources and browser verification. (impact: 5, exposure: 10, upfront: 6, carrying: 3, id: 01a294e973e3706bba41eca7fedbe908)

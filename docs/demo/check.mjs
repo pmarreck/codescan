@@ -41,4 +41,37 @@ for (const [,id,body] of scenarios) {
 }
 for (const [,target] of html.matchAll(/href="#([^"]+)"/g)) assert(html.includes('id="' + target + '"'), target)
 assert.equal(readFileSync(root + '/index.html', 'utf8'), html)
-console.log('Verified six recorded rankings, fallback, links and source ranges.')
+assert(html.includes('Elm.Main.init('), 'Mount the Elm search workbench')
+const fixtures = JSON.parse(html.match(/id="samples">([^<]+)<\/script>/)[1])
+assert.deepEqual(fixtures.corpus.map(s => s.symbol).sort(), [
+	'can_manage_orders', 'can_return', 'delivery_days', 'dispatch',
+	'may_sign_in', 'postage_cents', 'refund_total'
+])
+for (const topic of fixtures.topics) {
+	for (const mode of ['vector','lexical']) {
+		const route = topic.id + '-' + mode
+		assert.deepEqual(topic[mode].map(hit => hit.sample.symbol), expected[route])
+		for (const {sample} of topic[mode]) {
+			assert.deepEqual(sample, fixtures.corpus.find(row => row.symbol === sample.symbol))
+		}
+	}
+}
+const wasm = html.match(/id="matcher">([\w+/=]+)<\/script>/)
+assert(wasm, 'Embed the real field matcher, including for offline use')
+const module = new WebAssembly.Module(Buffer.from(wasm[1], 'base64'))
+assert.deepEqual(WebAssembly.Module.imports(module), [])
+const engine = new WebAssembly.Instance(module).exports
+const memory = new Uint8Array(engine.memory.buffer, engine.input(), engine.capacity())
+function score(query) {
+	const fields = [query, 'refund_total', 'def refund_total(order):', 'return order.subtotal - order.discount'].map(s => Buffer.from(s))
+	memory.set(Buffer.concat(fields))
+	return engine.score(...fields.map(bytes => bytes.length))
+}
+assert.equal(score('refundTotal'), 1)
+assert(Math.abs(score('discount') - 0.4) < 0.0001)
+assert.equal(score('postage'), 0)
+assert.equal(score('  '), -1)
+assert.equal(score('a'.repeat(513)), -1)
+assert.equal(engine.score(1, 0xffffffff, 0, 0), -1)
+assert.equal(score('refund_total'), 1)
+console.log('Verified live matcher, six recorded rankings, fallback, links and source ranges.')

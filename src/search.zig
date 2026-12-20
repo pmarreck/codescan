@@ -361,17 +361,7 @@ pub fn search(
 
 	// Pre-tokenize the query once rather than re-tokenizing per result.
 	var token_buf: [64][]const u8 = undefined;
-	var query_token_count: usize = 0;
-	{
-		var tokenizer = std.mem.tokenizeAny(u8, query, " \t\r\n");
-		while (tokenizer.next()) |tok| {
-			if (query_token_count < token_buf.len) {
-				token_buf[query_token_count] = tok;
-				query_token_count += 1;
-			}
-		}
-	}
-	const query_tokens = token_buf[0..query_token_count];
+	const query_tokens = tokenizeQuery(query, &token_buf);
 	const query_intent = inferQueryIntent(query_trimmed, query_tokens);
 	const metadata_query = inferMetadataQuery(query_tokens);
 
@@ -463,7 +453,7 @@ pub fn search(
 			// For non-lookup queries, strongly vector-matched local bindings
 			// (for example: `var reader = ...`) and generic helper names (`ok`, `file`)
 			// are often noise.
-			if (!options.comments_only and options.mode != .lexical and query_token_count >= 3 and query_intent != .lookup) {
+			if (!options.comments_only and options.mode != .lexical and query_tokens.len >= 3 and query_intent != .lookup) {
 				if (isLikelyLocalBindingSignature(res.symbol.signature)) {
 					const factor: f32 = switch (query_intent) {
 						.navigation => if (lexical == 0) 0.72 else 0.86,
@@ -503,7 +493,7 @@ pub fn search(
 
 	// Natural-language queries are prone to duplicate call-site style hits.
 	// Down-weight repeated name/signature pairs so distinct symbols surface.
-	if (query_token_count >= 3 and query_intent != .lookup) {
+	if (query_tokens.len >= 3 and query_intent != .lookup) {
 		try applyDuplicatePenalty(allocator, filtered.items);
 	}
 
@@ -2066,19 +2056,16 @@ fn ftsAvailable(db: storage.Db) !bool {
 	return error.SqlStepFailed;
 }
 
-/// Test helper: tokenizes a query string and calls lexicalScore.
-fn testLexicalScore(allocator: std.mem.Allocator, query: []const u8, symbol: model.Symbol, comments_only: bool) !f32 {
-	const trimmed = std.mem.trim(u8, query, " \t\r\n");
-	var buf: [64][]const u8 = undefined;
-	var count: usize = 0;
+fn tokenizeQuery(query: []const u8, buf: *[64][]const u8) []const []const u8 {
 	var tok = std.mem.tokenizeAny(u8, query, " \t\r\n");
-	while (tok.next()) |t| {
-		if (count < buf.len) {
-			buf[count] = t;
-			count += 1;
-		}
-	}
-	return lexicalScore(allocator, buf[0..count], trimmed, symbol, comments_only);
+	for (buf, 0..) |*slot, i| slot.* = tok.next() orelse return buf[0..i];
+	return buf;
+}
+
+/// Score a single symbol without candidate retrieval, BM25 or vector fusion.
+pub fn scoreLexicalFields(allocator: std.mem.Allocator, query: []const u8, symbol: model.Symbol, comments_only: bool) !f32 {
+	var buf: [64][]const u8 = undefined;
+	return lexicalScore(allocator, tokenizeQuery(query, &buf), std.mem.trim(u8, query, " \t\r\n"), symbol, comments_only);
 }
 
 test "lexicalScore matches query tokens" {
@@ -2095,7 +2082,7 @@ test "lexicalScore matches query tokens" {
 	defer symbol.deinit(allocator);
 
 	// Both tokens match only in doc_comment (0.5 weight each) → 0.5
-	const score = try testLexicalScore(allocator, "hash functions", symbol, false);
+	const score = try scoreLexicalFields(allocator, "hash functions", symbol, false);
 	try std.testing.expectApproxEqAbs(@as(f32, 0.5), score, 0.0001);
 }
 
@@ -2112,7 +2099,7 @@ test "lexicalScore comments_only ignores name and signature" {
 	};
 	defer symbol.deinit(allocator);
 
-	const score = try testLexicalScore(allocator, "checksum", symbol, true);
+	const score = try scoreLexicalFields(allocator, "checksum", symbol, true);
 	try std.testing.expectApproxEqAbs(@as(f32, 0.0), score, 0.0001);
 }
 
@@ -2137,7 +2124,7 @@ test "lexicalScore counts tokens that appear only in body" {
 	// "bash" and "version" both appear in body (BASH_VERSION); neither in
 	// name/sig/doc. Score should be ~0.4 (body weight, 2/2 tokens matched).
 	// Stronger requirement: non-trivial, at least 0.2 to outrank pure floor.
-	const score = try testLexicalScore(allocator, "bash version", symbol, false);
+	const score = try scoreLexicalFields(allocator, "bash version", symbol, false);
 	try std.testing.expect(score >= 0.2);
 }
 
@@ -3178,8 +3165,8 @@ test "exact symbol name match scores higher than partial match" {
 	};
 	defer sym_partial.deinit(allocator);
 
-	const score_exact = try testLexicalScore(allocator, "insertSymbol", sym_exact, false);
-	const score_partial = try testLexicalScore(allocator, "insertSymbol", sym_partial, false);
+	const score_exact = try scoreLexicalFields(allocator, "insertSymbol", sym_exact, false);
+	const score_partial = try scoreLexicalFields(allocator, "insertSymbol", sym_partial, false);
 
 	// Exact name match should score higher than partial (both have "Symbol" in name)
 	try std.testing.expect(score_exact > score_partial);
@@ -3211,8 +3198,8 @@ test "lexicalScore name substring bonus for contained query" {
 	};
 	defer sym_no_match.deinit(allocator);
 
-	const score_contains = try testLexicalScore(allocator, "Insert", sym_contains, false);
-	const score_none = try testLexicalScore(allocator, "Insert", sym_no_match, false);
+	const score_contains = try scoreLexicalFields(allocator, "Insert", sym_contains, false);
+	const score_none = try scoreLexicalFields(allocator, "Insert", sym_no_match, false);
 
 	// Name containing the full query should get substring bonus
 	try std.testing.expect(score_contains > score_none);
@@ -3247,7 +3234,7 @@ test "lexicalScore ranks canonical name components above contained substrings" {
 		};
 		defer symbol.deinit(allocator);
 
-		const score = try testLexicalScore(allocator, "time", symbol, false);
+		const score = try scoreLexicalFields(allocator, "time", symbol, false);
 		try std.testing.expect(score > 0.0);
 		if (case.canonical) {
 			weakest_canonical = @min(weakest_canonical, score);
@@ -3272,7 +3259,7 @@ test "lexicalScore preserves multi-token underscore component recall" {
 	};
 	defer symbol.deinit(allocator);
 
-	const score = try testLexicalScore(allocator, "help height", symbol, false);
+	const score = try scoreLexicalFields(allocator, "help height", symbol, false);
 	try std.testing.expect(score > 0.0);
 }
 
@@ -3424,7 +3411,7 @@ test "lexicalScore cross-case matching camelCase query vs snake_case name" {
 	};
 	defer symbol.deinit(allocator);
 
-	const score = try testLexicalScore(allocator, "nameRelevance", symbol, false);
+	const score = try scoreLexicalFields(allocator, "nameRelevance", symbol, false);
 	// Should get a positive score via cross-case matching
 	try std.testing.expect(score > 0.0);
 }
@@ -3442,7 +3429,7 @@ test "lexicalScore cross-case matching snake_case query vs camelCase name" {
 	};
 	defer symbol.deinit(allocator);
 
-	const score = try testLexicalScore(allocator, "name_relevance", symbol, false);
+	const score = try scoreLexicalFields(allocator, "name_relevance", symbol, false);
 	// Should get a positive score via cross-case matching
 	try std.testing.expect(score > 0.0);
 }
