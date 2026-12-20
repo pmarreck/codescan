@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+	<rect width="1200" height="630" fill="#102c32"/>
+	<g font-family="DejaVu Sans" fill="#f7f7ef">
+		<text x="92" y="113" font-family="DejaVu Sans Mono" font-size="42" fill="#c7f078">codescan</text>
+		<text x="88" y="245" font-size="83" font-weight="bold" letter-spacing="-4">Search by behavior.</text>
+		<text x="92" y="350" font-size="46">How much does delivery cost?</text>
+		<path stroke="#c7f078" stroke-width="5" fill="none" d="M109 398v68h62m-20-20 20 20-20 20"/>
+		<text x="205" y="481" font-family="DejaVu Sans Mono" font-size="48" fill="#c7f078">postage_cents</text>
+		<text x="205" y="536" font-family="DejaVu Sans Mono" font-size="32" fill="#b8ccca">shipping.py:1–4</text>
+	</g>
+</svg>

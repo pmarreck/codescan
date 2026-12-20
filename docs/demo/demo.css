@@ -1,0 +1,77 @@
+*{box-sizing:border-box}
+:root{--ink:#102c32;--pine:#006e5d;--lime:#c7f078;--line:#c2d0ca;--mono:"Berkeley Mono",ui-monospace,monospace}
+body{margin:0 auto;padding:0 clamp(16px,5vw,72px);max-width:1260px;background:#f7f7ef;color:var(--ink);font:17px/1.55 system-ui,sans-serif}
+a{color:inherit;text-underline-offset:4px}
+a:hover,button:hover{color:var(--pine)}
+:focus-visible{outline:3px solid #ed8724;outline-offset:4px}
+header,footer,.brand,.bar,.location,header nav{display:flex;align-items:center;gap:20px}
+header,footer,.bar{justify-content:space-between}
+header,footer{padding:20px 0;font:14px var(--mono);border-bottom:1px solid var(--line)}
+.brand{gap:10px;font-size:20px;letter-spacing:-1px;font-weight:bold;text-decoration:none}
+h1,h2,p{margin:0}
+h1{font:700 clamp(45px,6.8vw,90px)/1.02 system-ui;letter-spacing:-.075em;margin:38px 0 16px}
+em{color:var(--pine);font:italic 1.08em/.95 Georgia,serif;letter-spacing:-.06em}
+.lead{max-width:850px;font-size:clamp(16px,1.6vw,19px);margin-bottom:30px}
+h2{font-size:clamp(25px,2.5vw,36px);letter-spacing:-.045em;line-height:1.1;margin:14px 0}
+.workbench{display:grid;grid-template-columns:38% 62%;border-radius:20px;overflow:hidden;background:#e1e9df;border:1px solid #c8d3c7}
+section,article{min-width:0}
+.questions,.results{padding:clamp(18px,2.5vw,32px)}
+.bar,.kicker,.location,.note,button,summary,pre,code{font-family:var(--mono)}
+.bar,.note,.location{font-size:13px;line-height:1.5}
+.kicker{letter-spacing:.12em;font-weight:700;text-transform:uppercase;color:#165e50}
+button{cursor:pointer;font-size:14px;border:none;background:none;text-decoration:underline;text-underline-offset:4px;color:inherit;padding:6px 0}
+.questions p{font-size:16px}
+.questions nav{display:grid;gap:10px;margin:22px 0}
+.questions a{display:flex;gap:14px;align-items:center;justify-content:space-between;border:1px solid #91aaa2;border-radius:9px;text-decoration:none;padding:13px 15px;line-height:1.35;font-weight:550;background:#f7f8f1}
+.questions a:hover{border-color:var(--pine)}
+.questions [aria-current]{background:var(--pine);color:white;border-color:var(--pine)}
+.questions a span{font:22px var(--mono)}
+.questions a::first-letter{text-transform:uppercase}
+.results:has(article[hidden]) h3{display:none}
+article h3{font-size:16px}
+.questions .note{font-size:13px;color:#395550}
+.results{background:var(--ink);color:#f0f6f1}
+.results .bar{gap:8px;flex-wrap:wrap;color:#b8ccca}
+.results nav{display:flex;border-radius:8px;border:1px solid #567478;padding:3px;gap:4px}
+.results nav a{color:#ecf1ee;padding:7px 12px;text-decoration:none;border-radius:5px}
+.results nav a:hover,.results summary:hover,.location a:hover{color:var(--lime)}
+.results nav [aria-current],.results nav [aria-current]:hover{background:var(--lime);color:var(--ink);font-weight:700}
+ol{padding:0;list-style:none;margin:15px 0 0}
+li,.results details{padding:15px 0;border-top:1px solid #39565b}
+.location{gap:10px;flex-wrap:wrap;color:#d4e3e2}
+.rank{color:#8eb1b3}
+.score{margin-left:auto;color:var(--lime)}
+pre{margin:10px 0 0;white-space:pre-wrap;tab-size:4;font-size:clamp(13px,1.16vw,15px);line-height:1.55}
+pre,code{overflow-wrap:anywhere}
+.results details{padding-bottom:0;color:#c0d5d4}
+summary{font-size:14px;cursor:pointer}
+.empty{padding:32px 0}
+article{scroll-margin-top:15rem}
+article+article:not([hidden]){margin-top:24px}
+article[hidden]+article:not([hidden]){margin-top:0}
+#start,#explain{padding:32px 0;border-bottom:1px solid var(--line)}
+#start p,#explain p{max-width:790px;margin:12px 0}
+#explain summary{color:var(--pine);font-weight:700}
+#start pre,#explain pre{padding:18px 22px;border-radius:10px;background:var(--ink);color:white}
+footer{border:0;margin-bottom:32px}
+.sr{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+@media(max-width:820px){
+	.workbench{grid-template-columns:1fr}
+	.questions nav{margin:14px 0;gap:7px}
+	.questions a{padding:8px 12px;font-size:15px}
+	.questions h2{font-size:22px;margin:6px 0}
+	.questions p{font-size:14px}
+	.questions .note{font-size:12px}
+	.questions .note br{display:none}
+	.questions .note br::after{content:" "}
+	h1{margin-top:25px}
+	header nav,header{gap:12px;font-size:12px}
+	.brand{font-size:17px;gap:5px}
+	.brand img{width:26px;height:26px}
+	.score{margin:0}
+	.location{justify-content:space-between;gap:6px;font-size:12px}
+	.lead{margin-bottom:16px;font-size:15px;line-height:1.4}
+	.results nav a{padding:8px}
+	article{scroll-margin-top:3rem}
+}
+@media(max-width:420px){.rank{display:none}header{flex-wrap:wrap}h1{font-size:9.3vw}}

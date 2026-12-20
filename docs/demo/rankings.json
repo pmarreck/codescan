@@ -1,0 +1,46 @@
+{
+	"schema": 1,
+	"revision": "02fb3b32d6c2a113fff95d678c34335c769176ef",
+	"model": "jina-code-embeddings:1.5b",
+	"queries": [
+		{
+			"id": "delivery",
+			"label": "Shipping cost",
+			"query": "how much does delivery cost",
+			"vector": [
+				["postage_cents", "shipping.py", 1, 4, 0.511, "strong"],
+				["refund_total", "orders.py", 5, 6, 0.482, "weak"],
+				["can_return", "orders.py", 1, 2, 0.463, "weak"]
+			],
+			"lexical": [
+				["delivery_days", "shipping.py", 7, 8, 0.2, "weak"]
+			]
+		},
+		{
+			"id": "access",
+			"label": "Account lockout",
+			"query": "locked out of my account",
+			"vector": [
+				["may_sign_in", "access.py", 1, 4, 0.459, "weak"],
+				["can_manage_orders", "access.py", 7, 8, 0.435, "weak"],
+				["can_return", "orders.py", 1, 2, 0.429, "weak"]
+			],
+			"lexical": []
+		},
+		{
+			"id": "returns",
+			"label": "Return window",
+			"query": "how long can a customer send an item back",
+			"vector": [
+				["can_return", "orders.py", 1, 2, 0.344, "corroborated"],
+				["delivery_days", "shipping.py", 7, 8, 0.335, "corroborated"],
+				["refund_total", "orders.py", 5, 6, 0.328, "corroborated"]
+			],
+			"lexical": [
+				["can_manage_orders", "access.py", 7, 8, 0.267, "weak"],
+				["can_return", "orders.py", 1, 2, 0.267, "weak"],
+				["dispatch", "orders.py", 9, 10, 0.167, "weak"]
+			]
+		}
+	]
+}

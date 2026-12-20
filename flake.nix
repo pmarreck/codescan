@@ -511,6 +511,24 @@
 				};
 			in {
 				packages.default = self.packages.${system}."release-${nativePF}";
+				packages.pages = pkgs.runCommand "codescan-pages" {
+					nativeBuildInputs = [ pkgs.nodejs pkgs.librsvg ];
+					FONTCONFIG_FILE = pkgs.makeFontsConf { fontDirectories = [ pkgs.dejavu_fonts ]; };
+					source = pkgs.lib.fileset.toSource {
+						root = ./.;
+						fileset = pkgs.lib.fileset.unions [ ./README.md ./docs/demo ];
+					};
+				} ''
+					mkdir -p "$out"
+					cd "$source/docs/demo"
+					export XDG_CACHE_HOME="$TMPDIR/.cache"
+					node generate.mjs "$out"
+					node check.mjs "$out"
+					rsvg-convert -w 32 mark.svg > "$out/icon.png"
+					rsvg-convert -w 180 mark.svg > "$out/touch.png"
+					rsvg-convert card.svg > "$out/card.png"
+				'';
+				checks.pages = self.packages.${system}.pages;
 				packages.debug = mkCodescan { profile = "Debug"; };
 				packages.release-linux-amd64 = mkCodescan { pf = "linux-amd64"; target = "x86_64-linux-musl"; };
 				packages.release-linux-arm64 = mkCodescan { pf = "linux-arm64"; target = "aarch64-linux-musl"; };
@@ -833,6 +851,7 @@
 					windowsHarnessContract = self.checks.${system}.windows-cancellation-harness;
 					publicationLockContract = self.checks.${system}.publication-lock;
 					publicationSerializationContract = self.checks.${system}.publication-serialization;
+					pagesContract = self.checks.${system}.pages;
 					swiftScannerContract = self.checks.${system}.swift-scanner-shifts;
 					src = ./.;
 					nativeBuildInputs = runtimeTools;

@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>@@TITLE@@</title>
+<meta name="description" content="@@DESCRIPTION@@">
+<link rel="canonical" href="@@SITE@@README.html">
+<link rel="icon" type="image/png" href="icon.png">
+<link rel="icon" type="image/svg+xml" href="@@ICON@@">
+<link rel="apple-touch-icon" href="touch.png">
+<meta property="og:type" content="website">
+<meta property="og:url" content="@@SITE@@README.html">
+<meta property="og:title" content="@@TITLE@@">
+<meta property="og:description" content="@@DESCRIPTION@@">
+<meta property="og:image" content="@@SITE@@card.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A question about delivery cost leads to postage_cents in shipping.py.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="@@TITLE@@">
+<meta name="twitter:description" content="@@DESCRIPTION@@">
+<meta name="twitter:image" content="@@SITE@@card.png">
+<meta name="twitter:image:alt" content="A question about delivery cost leads to postage_cents in shipping.py.">
+<script type="application/json" id="frontmatter">@@META@@</script>
+<style>@@STYLE@@</style>
+</head>
+<body>
+<header>
+	<a class="brand" href="@@SITE@@README.html"><img src="@@ICON@@" width="32" height="32" alt="">codescan</a>
+	<nav aria-label="Resources"><a href="#start">Quick start</a><a href="@@REPO@@">GitHub ↗</a></nav>
+</header>
+<main>
+	<h1>Search by <em>behavior.</em></h1>
+	<p class="lead">@@LEAD@@</p>
+	<div class="workbench">
+		<section class="questions" aria-label="Recorded questions">
+			<div class="bar"><span class="kicker">Sample shop</span><button type="button" id="reset" hidden>Reset ↺</button></div>
+			<h2>What are you looking for?</h2>
+			<p>Pick a question. Switch between semantic and keyword search to see what changes.</p>
+			<nav aria-label="Choose a question">@@QUESTIONS@@</nav>
+			<p class="note">Recorded CLI results · 3 Python files<br> No model or server runs here.</p>
+		</section>
+		<section class="results" aria-label="Ranked results">
+			<p id="announce" class="sr" aria-live="polite"></p>
+			<noscript>All six searches are shown below. Follow a question or mode to jump to its results.</noscript>
+			@@RESULTS@@
+		</section>
+	</div>
+	<section id="explain">
+		<h2>Cost or time?</h2>
+		<p>Keyword search finds <code>delivery_days</code>. Semantic search ranks <code>postage_cents</code> first, even though its name doesn’t contain “delivery.” The code shows that shipping costs $5.95 below $50 and nothing at or above it.</p>
+		<details><summary>Where do the scores come from?</summary>
+			<p>These are the first three matches, or fewer if none remain, from <a href="@@REPO@@/tree/@@REV@@">Codescan @@REV@@</a> on a <a href="@@REPO@@/tree/yolo/docs/demo/example">fictional shop</a>. We ran <code>codescan index</code> with <code>@@MODEL@@</code>, then <code>codescan search</code> in each mode. Scores are rounded to three decimals. They rank matches within a search, not probabilities. Inspect weak matches before editing.</p>
+			<pre>@@EXAMPLE@@</pre>
+		</details>
+	</section>
+	<section id="start">
+		<h2>Search your own repository</h2>
+		<p>Choose an <a href="@@REPO@@/blob/yolo/docs/reference.md#model-setup">embedding provider</a> first. Use a local server to keep code and queries on your machine.</p>
+		<pre>@@START@@</pre>
+		<p><code>init</code> starts a watcher after indexing. Check it with <code>codescan status</code>. Prefer a binary? <a href="@@REPO@@#pre-built-binaries-no-nix-required">Download from CI</a>.</p>
+	</section>
+</main>
+<footer><a href="@@REPO@@/blob/yolo/docs/reference.md">Command reference ↗</a><a href="@@REPO@@/blob/yolo/LICENSE">MIT license</a></footer>
+<script>@@CONTROL@@</script>
+</body>
+</html>
