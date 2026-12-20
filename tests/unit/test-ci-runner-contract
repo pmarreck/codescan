@@ -39,6 +39,14 @@ actual_test_runners="$(awk '
 ' "$workflow" | LC_ALL=C sort)"
 [ "$actual_test_runners" = $'ubuntu-24.04-arm\taarch64-linux\nubuntu-latest\tx86_64-linux' ] || fail 'Complete Linux tests must run on both native architectures'
 
+# Both Linux jobs verify the portable Pages product before any archive job.
+package_gate="$(awk '
+	/^  build:/ { in_build = 1; next }
+	in_build && /^  [^ ]/ { in_build = 0 }
+	in_build && /^    (if|needs|continue-on-error):/ { print }
+' "$workflow")"
+[ "$package_gate" = '    needs: test' ] || fail 'Packaging must depend on the required Linux tests, including Pages'
+
 actual_commands="$(awk '
 	/^      - name: Run tests$/ { in_tests = 1; next }
 	/^  build:/ { in_tests = 0 }

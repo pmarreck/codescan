@@ -765,9 +765,17 @@
 
 				checks.source-closure =
 					let
+						# Check the actual prerequisites of the three package gates.
+						# Evaluating this assertion must not realize the web toolchain.
+						webGate = self.checks.${system}.test.pagesContract or null;
 						fixturePackage = mkCodescan { sourceRoot = ./tests/fixtures/source-closure; };
 						expected = [ "build.zig" "build.zig.zon" "deps/parser/future.h" "deps/parser/parser.c" "src/docs/data.txt" "src/future/module.zig" "src/main.zig" ];
-					in pkgs.runCommand "codescan-source-closure" {
+					in
+					assert pkgs.lib.assertMsg (
+						if system == "aarch64-darwin" then webGate == null
+						else webGate != null && webGate.drvPath == self.packages.${system}.pages.drvPath
+					) "Pages must gate both Linux test jobs without pulling Elm into native Mac packaging";
+					pkgs.runCommand "codescan-source-closure" {
 						bashSourceContract = self.checks.${system}.bash-source;
 						luaSourceContract = self.checks.${system}.lua-source;
 						goSourceContract = self.checks.${system}.go-source;
@@ -862,7 +870,10 @@
 					windowsHarnessContract = self.checks.${system}.windows-cancellation-harness;
 					publicationLockContract = self.checks.${system}.publication-lock;
 					publicationSerializationContract = self.checks.${system}.publication-serialization;
-					pagesContract = self.checks.${system}.pages;
+					# Both Linux test jobs must pass before packaging. Rebuilding
+					# their portable site on Darwin bootstraps GHC from source.
+					# Keep checks.pages separately available on every host.
+					pagesContract = if pkgs.stdenv.isLinux then self.checks.${system}.pages else null;
 					swiftScannerContract = self.checks.${system}.swift-scanner-shifts;
 					src = ./.;
 					nativeBuildInputs = runtimeTools;
