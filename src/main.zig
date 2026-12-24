@@ -6531,7 +6531,7 @@ const usage_languages =
     \\Supported Languages
     \\
     \\Symbol extraction:
-    \\  Zig, C/C++, TypeScript/JavaScript, Rust, Elixir, Bash, Lua,
+    \\  Zig, C/C++, TypeScript/JavaScript, Rust, Rattle, Elixir, Bash, Lua,
     \\  Nix, Nim, Lean, Idris, Haskell, Go, Ruby, Erlang, OCaml,
     \\  Swift, LLVM IR, Clojure, Assembly, Fish, Nushell, PowerShell,
     \\  Tcl, Oil, F#, Elm, Gleam, Scheme, Racket, Common Lisp,
@@ -6545,7 +6545,7 @@ const usage_languages =
     \\  /usr/bin/env, or env -S shebangs use the matching extractor.
     \\
     \\Language filter values (--lang):
-    \\  zig, c, typescript, rust, elixir, bash, lua, nix, nim, lean,
+    \\  zig, c, typescript, rust, rattle, elixir, bash, lua, nix, nim, lean,
     \\  idris, haskell, go, ruby, erlang, ocaml, swift, llvm, clojure,
     \\  assembly, fish, nushell, powershell, tcl, oil, fsharp, elm,
 	\\  gleam, scheme, racket, common-lisp, sml, wat, roc, python, markdown, text, log

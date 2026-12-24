@@ -537,7 +537,7 @@ const SignatureQuery = struct {
 	fn matches(self: SignatureQuery, language: []const u8, name: []const u8, signature: []const u8) bool {
 		if (std.mem.eql(u8, language, "roc")) return if (self.roc) |query| query.matches(name, signature) else false;
 		if (std.mem.eql(u8, language, "zig")) return if (self.zig) |query| query.matches(name, signature) else false;
-		if (std.mem.eql(u8, language, "rust")) return if (self.rust) |query| query.matches(name, signature) else false;
+		if (std.mem.eql(u8, language, "rust") or std.mem.eql(u8, language, "rattle")) return if (self.rust) |query| query.matches(name, signature) else false;
 		if (std.mem.eql(u8, language, "typescript")) return if (self.typescript) |query| query.matches(name, signature) else false;
 		return false;
 	}
@@ -551,7 +551,7 @@ fn searchSignature(allocator: std.mem.Allocator, db: storage.Db, query: Signatur
 	}
 	if (options.comments_only or options.min_score > 1) return .{ .results = try results.toOwnedSlice(allocator), .total_relevant = 0 };
 	const sql = "SELECT id, lang, file_path, start_line, start_hash, end_line, end_hash, symbol_name, signature, doc_comment, " ++
-		"symbol_kind, symbol_visibility, symbol_scope, symbol_arity, body, 0.0 FROM symbols WHERE lang IN ('roc', 'zig', 'rust', 'typescript') ORDER BY file_path, start_line, id";
+		"symbol_kind, symbol_visibility, symbol_scope, symbol_arity, body, 0.0 FROM symbols WHERE lang IN ('roc', 'zig', 'rust', 'rattle', 'typescript') ORDER BY file_path, start_line, id";
 	var stmt: ?*sqlite.sqlite3_stmt = null;
 	if (sqlite.sqlite3_prepare_v2(db, sql, -1, &stmt, null) != sqlite.SQLITE_OK) return error.SqlPrepareFailed;
 	defer _ = sqlite.sqlite3_finalize(stmt.?);

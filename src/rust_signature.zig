@@ -59,7 +59,8 @@ fn native(text: []const u8) ?Query {
 		} else if (std.mem.eql(u8, prefix, "extern")) {
 			const saved = tokens;
 			if ((tokens.next() orelse return null)[0] != '"') tokens = saved;
-		} else if (!std.mem.eql(u8, prefix, "async") and !std.mem.eql(u8, prefix, "unsafe") and !std.mem.eql(u8, prefix, "const")) return null;
+		} else if (!std.mem.eql(u8, prefix, "async") and !std.mem.eql(u8, prefix, "unsafe") and !std.mem.eql(u8, prefix, "const") and
+			!std.mem.eql(u8, prefix, "asm") and !std.mem.eql(u8, prefix, "safe") and !std.mem.eql(u8, prefix, "final")) return null;
 	} else return null;
 	const name = tokens.next() orelse return null;
 	if (!validName(name)) return null;

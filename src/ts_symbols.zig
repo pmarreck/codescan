@@ -51,6 +51,7 @@ pub const Language = enum {
 	typescript,
 	tsx,
 	rust,
+	rattle,
 	bash,
 	lua,
 	nix,
@@ -87,7 +88,7 @@ pub const Language = enum {
 			.c => tree_sitter_c(),
 			.typescript => tree_sitter_typescript(),
 			.tsx => tree_sitter_tsx(),
-			.rust => tree_sitter_rust(),
+			.rust, .rattle => tree_sitter_rust(),
 			.bash => tree_sitter_bash(),
 			.lua => tree_sitter_lua(),
 			.nix => tree_sitter_nix(),
@@ -125,6 +126,7 @@ pub const Language = enum {
 			.c => &c_mappings,
 			.typescript, .tsx => &typescript_mappings,
 			.rust => &rust_mappings,
+			.rattle => &rattle_mappings,
 			.bash => &bash_mappings,
 			.lua => &lua_mappings,
 			.nix => &nix_mappings,
@@ -256,6 +258,7 @@ pub const Language = enum {
 			.{ ".js", .typescript },
 			.{ ".jsx", .tsx },
 			.{ ".rs", .rust },
+			.{ ".rt", .rattle },
 			.{ ".sh", .bash },
 			.{ ".bash", .bash },
 			.{ ".lua", .lua },
@@ -366,6 +369,12 @@ const rust_mappings = [_]SymbolMapping{
 	.{ .node_type = "mod_item", .kind = .module, .name_field = .name },
 	.{ .node_type = "type_item", .kind = .type_alias, .name_field = .name },
 	.{ .node_type = "const_item", .kind = .constant, .name_field = .name },
+};
+
+const rattle_mappings = rust_mappings ++ [_]SymbolMapping{
+	.{ .node_type = "function_signature_item", .kind = .function, .name_field = .name },
+	.{ .node_type = "static_item", .kind = .variable, .name_field = .name },
+	.{ .node_type = "associated_type", .kind = .type_alias, .name_field = .name },
 };
 
 // ── Bash ──
@@ -552,6 +561,8 @@ const python_mappings = [_]SymbolMapping{
 
 /// Extract a hierarchical symbol tree from source using tree-sitter.
 pub fn extract(allocator: std.mem.Allocator, source: []const u8, lang: Language) !SymbolTree {
+	const parsed = if (lang == .rattle) try @import("rattle.zig").rustView(allocator, source) else source;
+	defer if (lang == .rattle) allocator.free(parsed);
 	const parser = ts.ts_parser_new() orelse return error.ParseFailed;
 	defer ts.ts_parser_delete(parser);
 
@@ -562,7 +573,7 @@ pub fn extract(allocator: std.mem.Allocator, source: []const u8, lang: Language)
 	const tree = ts.ts_parser_parse_string(
 		parser,
 		null,
-		source.ptr,
+		parsed.ptr,
 		@intCast(source.len),
 	) orelse return error.ParseFailed;
 	defer ts.ts_tree_delete(tree);
@@ -593,7 +604,10 @@ pub fn extract(allocator: std.mem.Allocator, source: []const u8, lang: Language)
 		} else if (lang == .roc) {
 			if (extractRocForm(source, node)) |sym| try flat.append(allocator, sym);
 		} else if (findMapping(lang_mappings, node_type)) |mapping| {
-			const name_opt = if (lang == .c and extract_util.isCTypeReference(ts, node)) null else extractName(source, node, mapping.name_field);
+			const name_opt = if (lang == .c and extract_util.isCTypeReference(ts, node)) null else if (lang == .rattle and mapping.kind == .impl_block)
+				fieldText(source, node, "type")
+			else
+				extractName(source, node, mapping.name_field);
 			if (name_opt) |name| {
 				const parent = ts.ts_node_parent(node);
 				const span = if (lang == .python and !ts.ts_node_is_null(parent) and

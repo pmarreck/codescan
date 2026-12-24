@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+set -u
+source "$(dirname "${BASH_SOURCE[0]}")/../lib/capture.bash"
+bin="${CODESCAN_TEST_BIN:?}"
+root="$(mktemp -d "$TEST_WORKSPACE/rattle.XXXXXXXX")" || exit 1
+mkdir "$root/.git" || exit 1
+cd "$root" || exit 1
+fail() {
+	printf 'Rattle: %s\n%s\n%s\n' "$1" "$out" "$err" >&2
+	exit 1
+}
+
+printf '%s\n' '#![bounded]' 'ghost { from native.List use length };' \
+	'pub struct Counter { value: u32, ghost valid: { value ≤ 100 } }' \
+	'impl Counter {' '    /// Current count' '    #[total]' \
+	'    pub fn count(&self) -> u32' \
+	'        requires { self.now.value ≤ 100 }' \
+	'        ensures exact { result ≡ self.now.value }' \
+	'        cost steps { 64 }' '        cost mem_bytes { 0 }' '        cost space { 128 }' \
+	'    {' '        self.value' '    }' '}' \
+	'// fn not_code() {}' 'fn following() {}' > lib.rt || exit 1
+printf '%s\n' 'pub fn count() -> u32 { 0 }' > lib.rs || exit 1
+printf '%s\n' 'trait Reader {' '    ghost Value: { Self → ℕ };' \
+	'    fn read(&self) -> u8' '        ensures* { result ≡ Value self.now };' '}' \
+	'/* outer /* fn omitted() {} */ */' \
+	'const EXAMPLE: &str = r##" " fn hidden() { } "##;' \
+	'pub fn check(x: u8) -> u8' '    ghost goal: { ℕ }' \
+	'    ensures exact {' '        {- } {- { -} -}' '        result ≡ x -- } fn bogus() {}' \
+	'    }' '{ prove! { x ≡ x }; x }' \
+	'pub asm fn step()' '    for "x86-64-v3" { body }' '{}' \
+	'unsafe extern "Rattle" { pub safe fn reset() requires* { P }; }' \
+	'pub const fn octets() -> [u8; 4]' '    ensures { length result ≡ 4 }' '{ [0; 4] }' > extra.rt || exit 1
+capture "$bin" index --root "$root" --lexical-only
+[ "$rc" -eq 0 ] || fail 'index failed'
+capture sqlite3 .codescan/index.sqlite3 "SELECT symbol_scope FROM symbols WHERE lang='rattle' AND symbol_name='count'"
+[ "$rc" -eq 0 ] && [ "$out" = method ] || fail 'impl method classified as a free function'
+capture sqlite3 -separator : .codescan/index.sqlite3 \
+	"SELECT symbol_name,start_line,end_line FROM symbols WHERE lang='rattle' AND symbol_kind='fn' ORDER BY file_path,start_line"
+[ "$rc" -eq 0 ] && [ "$out" = $'read:3:4\ncheck:8:14\nstep:15:17\nreset:18:18\noctets:19:21\ncount:7:15\nfollowing:18:18' ] || fail 'missing, truncated or spurious functions'
+capture "$bin" search 'count : -> u32' --root "$root" --mode lexical --json
+[ "$rc" -eq 0 ] || fail 'signature search failed'
+jq -e '[.results[].language] | sort == ["rattle","rust"]' <<< "$out" >/dev/null || fail 'expected both .rt and .rs'
+capture "$bin" search 'fn step()' --lang rattle --root "$root" --mode lexical --json
+[ "$rc" -eq 0 ] && jq -e '[.results[].name] == ["step"]' <<< "$out" >/dev/null || fail 'asm function signature missing'
+capture "$bin" search 'fn count(...) -> u32' --lang rattle --root "$root" --mode lexical --json
+[ "$rc" -eq 0 ] || fail 'filtered signature search failed'
+jq -e '(.results | length) == 1 and .results[0].language == "rattle" and .results[0].signature == "pub fn count(&self) -> u32" and .results[0].doc_comment == "Current count"' <<< "$out" >/dev/null || fail 'wrong language, documentation or signature'
+capture "$bin" symbols Counter/count --file "$root/lib.rt" --include-body --json
+[ "$rc" -eq 0 ] || fail 'method lookup failed'
+jq -e '.start_line == 7 and .end_line == 15 and (.body | contains(["        cost steps { 64 }","        self.value"]))' <<< "$out" >/dev/null || fail 'method lost its contract or body'
+capture "$bin" symbols Reader/Value --file "$root/extra.rt" --include-body --json
+[ "$rc" -eq 0 ] && jq -e '.body == ["    ghost Value: { Self → ℕ };"]' <<< "$out" >/dev/null || fail 'ghost member source was not preserved'

@@ -86,6 +86,8 @@ test "default registry classifies the approved language matrix over a path set" 
 		.{ .path = "src/Library.fsi", .language = "fsharp" },
 		.{ .path = "scripts/check.fsx", .language = "fsharp" },
 		.{ .path = "src/Main.elm", .language = "elm" },
+		.{ .path = "src/main.rt", .language = "rattle" },
+		.{ .path = "src/main.rs", .language = "rust" },
 		.{ .path = "src/main.gleam", .language = "gleam" },
 		.{ .path = "src/core.scm", .language = "scheme" },
 		.{ .path = "src/base.ss", .language = "scheme" },

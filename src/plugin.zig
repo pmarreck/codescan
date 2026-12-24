@@ -27,6 +27,7 @@ const elixir_plugin = @import("plugins/elixir/mod.zig");
 const c_plugin = @import("plugins/c/mod.zig");
 const typescript_plugin = @import("plugins/typescript/mod.zig");
 const rust_plugin = @import("plugins/rust/mod.zig");
+const rattle_plugin = @import("plugins/rattle/mod.zig");
 const lean_plugin = @import("plugins/lean/mod.zig");
 const idris_plugin = @import("plugins/idris/mod.zig");
 const nix_plugin = @import("plugins/nix/mod.zig");
@@ -179,6 +180,13 @@ pub fn defaultRegistry() Registry {
 				.extensions = rust_plugin.extensions,
 				.ignore_patterns = rust_plugin.ignore_patterns,
 				.extract = extract_rust.extract,
+			},
+			.{
+				.language = rattle_plugin.language,
+				.kind = rattle_plugin.kind,
+				.extensions = rattle_plugin.extensions,
+				.ignore_patterns = rattle_plugin.ignore_patterns,
+				.extract = extract_rust.extractRattle,
 			},
 			.{
 				.language = lean_plugin.language,
