@@ -267,3 +267,8 @@ Publication checks use GitHub Actions and exact-commit Mechatron Prime CI.
 ## Retired 2026-12-20
 
 - [x] [Watcher reliability] Correct C type-reference extraction in indexing and symbol listing while preserving definitions, typedefs and forward declarations; the rebuilt reporting index has zero orphan vectors. (done: 2026-11-25T16:30:00-05:00, commit: 8792845e, context: docs/plan_context/inference_availability.md, id: 01a2149d8fc0700080030507d7946e8c)
+
+## Retired 2026-12-24
+
+- [x] [Watcher reliability] Characterize blocked MCP freshness reconciliation. Answer: A real pending-file POST holds the synchronous search handler until rejection, then lexical fallback and file access work; the historical incident's cause remains unestablished. (done: 2026-11-25T16:57:00-05:00, implementation: f3cad46c, qualified: 20a0a32c, context: docs/plan_context/inference_availability.md, id: 01a214b647e07000801b779b3f65528c)
+- [x] [Validation and performance › Investigate measured publisher overhead in the 64-case rollb…] Make owned publisher staging-cleanup failures fatal and visible without reverting selected products or masking original build errors; the real-wrapper failure matrix now passes. (done: 2026-11-25T16:55:00-05:00, implementation: e05906e8, qualified: 20a0a32c, context: docs/plan_context/test_latency.md, id: 01a214b4732070008002a6208bb5180d)
